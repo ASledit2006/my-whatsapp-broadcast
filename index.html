@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cama WhatsApp Broadcast Pro</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        :root {
+            --bg-color: #0b141a;
+            --card-bg: #111b21;
+            --text-color: #e9edef;
+            --text-muted: #8696a0;
+            --primary: #00a884;
+            --primary-hover: #008069;
+            --border: #222e35;
+            --danger: #ea0038;
+            --danger-hover: #c0002e;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            border: 1px solid var(--border);
+        }
+
+        h2 {
+            text-align: center;
+            color: var(--primary);
+            margin-top: 0;
+            margin-bottom: 5px;
+        }
+
+        .user-badge {
+            text-align: center;
+            font-size: 13px;
+            color: var(--primary);
+            background: rgba(0, 168, 132, 0.1);
+            padding: 6px 12px;
+            border-radius: 20px;
+            width: fit-content;
+            margin: 0 auto 20px auto;
+            display: none;
+            font-weight: bold;
+            border: 1px solid rgba(0, 168, 132, 0.2);
+        }
+
+        .status-box {
+            background: #182229;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: 500;
+            margin-bottom: 20px;
+            border-left: 4px solid var(--primary);
+            font-size: 14px;
+        }
+
+        #qr-container {
+            text-align: center;
+            margin: 20px 0;
+            display: none;
+        }
+
+        #qr-image {
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(255,255,255,0.1);
+            margin-bottom: 15px;
+        }
+
+        .pairing-box {
+            background: #182229;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            border: 1px solid var(--border);
+        }
+
+        /* 📋 කෝඩ් එක පෙන්වන සහ කොපි බටන් එක තියෙන කොටස ලස්සන කලා */
+        .code-wrapper {
+            background: #2a3942;
+            padding: 10px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin: 15px 0;
+            border: 1px solid var(--border);
+        }
+
+        .code-display {
+            font-size: 28px;
+            letter-spacing: 3px;
+            color: #00e676;
+            font-weight: bold;
+            font-family: monospace;
+        }
+
+        .copy-btn {
+            background: #00a884;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+            width: auto;
+        }
+        .copy-btn:hover {
+            background: #008069;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        textarea, input {
+            width: 100%;
+            padding: 12px;
+            background: #2a3942;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: white;
+            box-sizing: border-box;
+            font-size: 15px;
+        }
+
+        textarea:focus, input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        button:hover {
+            background: var(--primary-hover);
+        }
+
+        button:disabled {
+            background: #2a3942;
+            color: var(--text-muted);
+            cursor: not-allowed;
+        }
+
+        .logout-btn {
+            background: var(--danger);
+            margin-top: 10px;
+            padding: 10px;
+            font-size: 14px;
+        }
+        .logout-btn:hover {
+            background: var(--danger-hover);
+        }
+
+        .progress-container {
+            margin: 20px 0;
+        }
+
+        .progress-bar-bg {
+            background: #2a3942;
+            height: 12px;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            background: var(--primary);
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .progress-text {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 5px;
+        }
+
+        .logs-container {
+            margin-top: 20px;
+        }
+
+        .logs-title {
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+
+        .logs-box {
+            background: #182229;
+            height: 150px;
+            overflow-y: auto;
+            border-radius: 6px;
+            padding: 10px;
+            font-family: monospace;
+            font-size: 13px;
+            border: 1px solid var(--border);
+        }
+
+        .log-entry {
+            margin-bottom: 5px;
+            line-height: 1.4;
+        }
+        .log-success { color: #00e676; }
+        .log-error { color: #ff5252; }
+        .log-info { color: #40c4ff; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Cama WhatsApp Broadcast Pro 👑</h2>
+    
+    <div id="user-badge" class="user-badge">සම්බන්ධිත අංකය: <span id="user-number"></span></div>
+    <div id="status" class="status-box">සර්වර් එකට සම්බන්ධ වෙමින්...</div>
+
+    <div id="qr-container">
+        <img id="qr-image" src="" alt="WhatsApp QR">
+        
+        <hr style="border: 0; border-top: 1px solid var(--border); margin: 20px 0;">
+        
+        <div class="pairing-box">
+            <label style="margin-bottom: 8px; color: white;">ක්‍රමය 2: දුරකථන අංකයෙන් ලොග් වන්න 📱</label>
+            <input type="text" id="phone-input" placeholder="උදා: 94771234567 (රටේ කෝඩ් එකත් එක්ක)" style="margin-bottom: 10px; text-align: center;">
+            <button id="pairing-btn" onclick="getPairingCode()" style="padding: 10px; font-size: 14px; background: #25d366;">ලොගින් කෝඩ් එක ලබාගන්න 🔑</button>
+            
+            <div id="code-area" style="display: none; margin-top: 15px;">
+                <p style="font-size: 13px; margin: 0; color: var(--text-muted);">ඔයාගේ ෆෝන් එකේ Notification එක ක්ලික් කරලා මේ කෝඩ් එක ගහන්න:</p>
+                
+                <div class="code-wrapper">
+                    <div id="pairing-code-display" class="code-display">- - - - - - - -</div>
+                    <button class="copy-btn" id="copy-btn" onclick="copyToClipboard()">Copy 📋</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="main-form" style="display: none;">
+        <div class="input-group">
+            <label for="delay">මැසේජ් අතර පරතරය (තත්පර වලින්):</label>
+            <input type="number" id="delay" value="12" min="5" max="60">
+        </div>
+
+        <div class="input-group">
+            <label for="message">යැවිය යුතු මැසේජ් එක:</label>
+            <textarea id="message" rows="6" placeholder="ඔයාගේ ලින්ක් එක හෝ මැසේජ් එක මෙතන ටයිප් කරන්න..."></textarea>
+        </div>
+
+        <button id="send-btn" onclick="sendBroadcast()">මැසේජ් එක යවන්න 🚀</button>
+        <button id="logout-btn" class="logout-btn" onclick="logoutBot()">ලොග් අවුට් වන්න (Logout) 🚪</button>
+    </div>
+
+    <div class="progress-container" id="progress-area">
+        <div class="progress-bar-bg">
+            <div class="progress-bar-fill" id="bar-fill"></div>
+        </div>
+        <div class="progress-text">
+            <span id="progress-count">ගෘප්: 0 / 0</span>
+            <span id="progress-percent">0%</span>
+        </div>
+    </div>
+
+    <div class="logs-container" id="logs-area">
+        <div class="logs-title">ලයිව් වාර්තාව (Live Logs):</div>
+        <div class="logs-box" id="logs-box"></div>
+    </div>
+</div>
+
+<script>
+    const socket = io();
+    const statusDiv = document.getElementById('status');
+    const qrContainer = document.getElementById('qr-container');
+    const qrImage = document.getElementById('qr-image');
+    const mainForm = document.getElementById('main-form');
+    const sendBtn = document.getElementById('send-btn');
+    const barFill = document.getElementById('bar-fill');
+    const progressCount = document.getElementById('progress-count');
+    const progressPercent = document.getElementById('progress-percent');
+    const logsBox = document.getElementById('logs-box');
+    const userBadge = document.getElementById('user-badge');
+    const userNumberSpan = document.getElementById('user-number');
+    const codeArea = document.getElementById('code-area');
+    const pairingCodeDisplay = document.getElementById('pairing-code-display');
+    const copyBtn = document.getElementById('copy-btn');
+
+    let rawCode = ""; // මැදින් ඉරක් නැති නියම කෝඩ් එක තියාගන්න බලාපොරොත්තුවක්
+    let mySessionId = localStorage.getItem('cama_bot_session_id');
+
+    socket.on('connect', () => {
+        socket.emit('init_session', mySessionId);
+    });
+
+    socket.on('session_created', (id) => {
+        mySessionId = id;
+        localStorage.setItem('cama_bot_session_id', id);
+    });
+
+    socket.on('status', (msg) => {
+        statusDiv.innerText = msg;
+    });
+
+    socket.on('qr', (url) => {
+        qrContainer.style.display = 'block';
+        qrImage.src = url;
+        mainForm.style.display = 'none';
+        userBadge.style.display = 'none';
+    });
+
+    socket.on('pairing_code', (code) => {
+        codeArea.style.display = 'block';
+        rawCode = code; // කොපි කරන්න ලේසි වෙන්න මෙතනට සේව් කරනවා
+        copyBtn.innerText = "Copy 📋"; // ආයෙත් කෝඩ් එකක් ආවොත් බටන් එක මුල් තත්වයට ගන්නවා
+        
+        if(code && code.length === 8) {
+            pairingCodeDisplay.innerText = code.substring(0, 4) + "-" + code.substring(4, 8);
+        } else {
+            pairingCodeDisplay.innerText = code;
+        }
+    });
+
+    socket.on('ready', (data) => {
+        qrContainer.style.display = 'none';
+        mainForm.style.display = 'block';
+        sendBtn.disabled = false;
+        codeArea.style.display = 'none';
+        
+        if (data && data.number) {
+            userNumberSpan.innerText = "+" + data.number;
+            userBadge.style.display = 'block';
+        }
+    });
+
+    socket.on('progress', (data) => {
+        const percent = Math.round((data.current / data.total) * 100);
+        barFill.style.width = percent + '%';
+        progressCount.innerText = `ගෘප්: ${data.current} / ${data.total}`;
+        progressPercent.innerText = percent + '%';
+    });
+
+    socket.on('log', (data) => {
+        const entry = document.createElement('div');
+        entry.className = `log-entry log-${data.type}`;
+        entry.innerText = `[${new Date().toLocaleTimeString()}] ${data.text}`;
+        logsBox.appendChild(entry);
+        logsBox.scrollTop = logsBox.scrollHeight;
+    });
+
+    socket.on('logged_out', () => {
+        localStorage.removeItem('cama_bot_session_id');
+        mySessionId = null;
+        location.reload();
+    });
+
+    // 📋 එක ක්ලික් එකෙන් කෝඩ් එක කොපි කරන මැජික් function එක
+    function copyToClipboard() {
+        if (!rawCode) return;
+        
+        // ෆෝන් එකට ගහද්දි ඉර ඕනේ නැති නිසා, නියම අකුරු 8ම කෙලින්ම කොපි වෙනවා
+        navigator.clipboard.writeText(rawCode).then(() => {
+            copyBtn.innerText = "Copied! ✅"; // කොපි වුණාම බටන් එක වෙනස් වෙනවා
+            setTimeout(() => {
+                copyBtn.innerText = "Copy 📋";
+            }, 2000);
+        }).catch(err => {
+            alert('කෝඩ් එක කොපි කරගන්න බැරි වුණා: ', err);
+        });
+    }
+
+    function getPairingCode() {
+        const phone = document.getElementById('phone-input').value;
+        if(!phone.trim() || phone.length < 10) {
+            alert('කරුණාකර නිවැරදි දුරකථන අංකයක් ඇතුළත් කරන්න (රටේ කෝඩ් එක සමඟ. උදා: 94771234567)');
+            return;
+        }
+        socket.emit('request_pairing_code', phone);
+    }
+
+    function sendBroadcast() {
+        const msg = document.getElementById('message').value;
+        const delay = document.getElementById('delay').value;
+
+        if(!msg.trim()) {
+            alert('අනේ මචන්, මැසේජ් එකක් ටයිප් කරලා ඉන්නකෝ!');
+            return;
+        }
+
+        sendBtn.disabled = true;
+        logsBox.innerHTML = ''; 
+        barFill.style.width = '0%';
+        
+        socket.emit('start_sending', { message: msg, delay: parseInt(delay) });
+    }
+
+    function logoutBot() {
+        if(confirm("ඔයාට සිරාවටම මේ බොට් එකෙන් ලොග් අවුට් වෙන්න ඕනෙද?")) {
+            socket.emit('logout_user');
+        }
+    }
+</script>
+</body>
+</html>
